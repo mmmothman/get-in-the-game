@@ -33,8 +33,8 @@ function trim(i) { // find the visible part of island.png so empty margins don't
     if (e >= a) IMG.isBox = [a, b, e - a + 1, f - b + 1]; } catch (_) { } }
 
 const DIFF = {
-  easy: { hp: .7, spd: .8, cd: 1.4, spawn: 4.2, max: 2, hw: 6 },
-  hard: { hp: 1.3, spd: 1.2, cd: .8, spawn: 2.6, max: 2, hw: 16 } };
+  easy: { hp: .5, spd: .65, cd: 1.8, spawn: 5.5, max: 2, hw: 4 },
+  hard: { hp: 1, spd: 1, cd: 1.1, spawn: 3.5, max: 2, hw: 12 } };
 const ED = {
   grunt: { hp: 3, spd: 55, s: 1, col: '#ff4444', res: 0 }, fighter: { hp: 5, spd: 100, s: 1, col: '#ff9900', res: 0 },
   shooter: { hp: 4, spd: 70, s: 1, col: '#44aaff', res: 0 }, heavy: { hp: 14, spd: 38, s: 1.5, col: '#aa44ff', res: .6 } };
@@ -50,11 +50,11 @@ const hiSet = (d, v) => { try { localStorage.setItem('gitg_hi_' + d, v); } catch
 function showHi() { $('hi').textContent = 'HIGH SCORES  Easy: ' + hiGet('easy') + '   Hard: ' + hiGet('hard'); }
 
 // ---- game setup ----
-const HPMAX = 12;
+const HPMAX = 40;
 const mkP = () => ({ x: 400, y: -30, vx: 0, kx: 0, vy: 0, hp: HPMAX, face: 1, g: false, inv: 0, sT: 0, mT: 0, hT: 0, cS: 0, cM: 0, sh: false, dead: false });
 function newGame() {
   const dur = CONFIG.fallbackDuration, ups = shuffle(UP.slice()).slice(0, 4);
-  G = { D: DIFF[diff], clock: 0, T: 0, intro: 5, phase: 'intro', dur, am: false, P: mkP(), lives: 2, E: [], B: [], pa: [], tx: [], it: [],
+  G = { D: DIFF[diff], clock: 0, T: 0, intro: 5, phase: 'intro', dur, am: false, P: mkP(), E: [], B: [], pa: [], tx: [], it: [],
     fx: {}, sched: ups.map((u, i) => ({ u, t: 10 + (dur - 35) * (i + R() * .7) / 4 })), spawnT: 1.5,
     st: { d: 0, k: 0, o: 0, t: 0 }, resp: 0, shake: 0, endT: 0, over: false, banner: null, ring: [] };
 }
@@ -100,9 +100,13 @@ function hurtP(d, dir, kb) {
   flt(P.x, P.y - 60, '-' + d * 25, '#f44'); burst(P.x, P.y - 28, '#f44', 8, 140);
   if (P.hp <= 0) loseLife();
 }
-function loseLife() {
-  const P = G.P; if (P.dead) return; P.dead = true; G.lives--; burst(P.x, Math.min(P.y, FALL - 20) - 24, '#fff', 30, 260, .7);
-  if (G.lives <= 0) endGame('dead'); else G.resp = 1.3;
+function loseLife() { // health reached zero: game over
+  const P = G.P; if (P.dead) return; P.dead = true; burst(P.x, Math.min(P.y, FALL - 20) - 24, '#fff', 30, 260, .7); endGame('dead');
+}
+function fell() { // falling off the island costs one heart, then you respawn on top
+  const P = G.P, d = Math.min(HPMAX / 4, P.hp); P.hp -= d; G.st.t += d; flt(P.x, FALL - 30, 'FELL!', '#f44');
+  if (P.hp <= 0) { loseLife(); return; }
+  P.dead = true; G.resp = 1; burst(P.x, FALL - 40, '#fff', 20, 200, .5);
 }
 function shootAt(x, y) {
   const P = G.P; if (P.dead || P.cS > 0 || G.phase !== 'play' && G.phase !== 'intro') return;
@@ -160,13 +164,13 @@ function update(dt) {
     while (G.sched.length && G.T >= G.sched[0].t) { const s = G.sched.shift(); G.it.push({ u: s.u, x: GX0 + 40 + R() * (GX1 - GX0 - 80), y: -20, vy: 0, l: 14, ph: R() * 6 }); }
   }
   // player
-  if (P.dead) { if (G.resp > 0 && (G.resp -= dt) <= 0 && G.lives > 0) { Object.assign(P, mkP(), { inv: 2, sh: P.sh }); } }
+  if (P.dead) { if (G.resp > 0 && (G.resp -= dt) <= 0) { Object.assign(P, mkP(), { inv: 2, sh: P.sh, hp: P.hp }); } }
   else {
     ['inv', 'sT', 'mT', 'hT', 'cS', 'cM'].forEach(k => P[k] = Math.max(0, P[k] - dt));
     const dir = (keys.l ? -1 : 0) + (keys.r ? 1 : 0) || moveDir; P.vx = P.hT > 0 ? 0 : dir * 170; if (dir && P.hT <= 0) P.face = dir;
     if (wantJump && P.g) { P.vy = f.superjump ? -560 : -400; P.g = false; } wantJump = false;
     phys(P, dt, 1);
-    if (P.y > FALL) { flt(P.x, FALL - 30, 'FELL!', '#f44'); loseLife(); }
+    if (P.y > FALL) fell();
   }
   // items
   G.it = G.it.filter(it => {
@@ -314,8 +318,10 @@ function draw() {
   ctx.restore();
   if (S !== 'play' && S !== 'results') return;
   // HUD
-  for (let i = 0; i < 2; i++) txt('♥', 10 + i * 24, 26, 24, i < G.lives ? '#f33' : '#555');
-  ctx.fillStyle = '#000'; ctx.fillRect(9, 34, 12 * 6 + 1, 8); for (let i = 0; i < P.hp; i++) { ctx.fillStyle = '#4f4'; ctx.fillRect(10 + i * 6, 35, 5, 6); }
+  for (let i = 0; i < 4; i++) { // 4 health hearts, each worth a quarter of a life's health
+    const hx = 10 + i * 27, fr = Math.max(0, Math.min(1, (P.hp - i * HPMAX / 4) / (HPMAX / 4)));
+    txt('♥', hx, 28, 26, '#555');
+    if (fr > 0) { ctx.save(); ctx.beginPath(); ctx.rect(hx - 2, 0, 28 * fr + 2, 60); ctx.clip(); ctx.fillStyle = '#f33'; ctx.fillText('♥', hx, 28); ctx.restore(); } }
   ctx.fillStyle = '#000'; ctx.fillRect(250, 8, 300, 8); ctx.fillStyle = '#ffd84a'; ctx.fillRect(251, 9, 298 * Math.min(1, G.T / G.dur), 6);
   txt(String(score()), W - 12, 28, 26, '#fff', 'right');
   let ix = 10; const ic = (u, tm) => { ctx.fillStyle = u.col; ctx.fillRect(ix, H - 34, 24, 24); txt(u.l, ix + 12, H - 16, 16, '#000', 'center'); if (tm) txt(Math.ceil(tm), ix + 12, H - 38, 12, '#fff', 'center'); ix += 30; };
