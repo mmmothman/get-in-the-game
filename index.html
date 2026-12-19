@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>GET IN THE GAME</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" width="800" height="400"></canvas>
+
+<div id="title" class="ov">
+  <h1>GET IN THE GAME</h1>
+  <div id="artist"></div>
+  <div class="row">
+    <button id="bEasy" class="sel">EASY</button>
+    <button id="bHard">HARD</button>
+  </div>
+  <button id="bStart" class="big">START</button>
+  <p class="how">Drag = move &nbsp; Swipe up = jump &nbsp; Tap enemy = shoot &nbsp; Double-tap = melee<br>Two lives. Survive the song. Knock them off the rock.</p>
+  <p id="hi" class="how"></p>
+</div>
+
+<div id="results" class="ov hidden">
+  <h2 id="rTitle"></h2>
+  <div id="rMsg"></div>
+  <table>
+    <tr><td>Damage dealt</td><td id="rD"></td></tr>
+    <tr><td>Enemies killed</td><td id="rK"></td></tr>
+    <tr><td>Knocked off</td><td id="rO"></td></tr>
+    <tr><td>Damage taken</td><td id="rT"></td></tr>
+    <tr class="tot"><td>FINAL SCORE</td><td id="rS"></td></tr>
+  </table>
+  <div id="rH"></div>
+  <div class="row">
+    <button id="bReplay" class="big">PLAY AGAIN</button>
+    <button id="bMenu">MENU</button>
+  </div>
+</div>
+
+<div id="rotate">Rotate your phone sideways to play</div>
+<script src="game.js"></script>
+</body>
+</html>
