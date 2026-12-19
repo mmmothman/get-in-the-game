@@ -7,7 +7,7 @@ const CONFIG = {
   fallbackDuration: 115
 };
 // ==============================
-const W = 800, H = 400, GY = 290, GX0 = 150, GX1 = 650, FALL = 470;
+const W = 800, H = 400, GY = 180, GX0 = 150, GX1 = 650, FALL = 470;
 const $ = id => document.getElementById(id), cv = $('c'), ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 const R = Math.random, sg = v => v < 0 ? -1 : 1;
@@ -25,7 +25,12 @@ const UP = [
 const names = ['island', 'bullet_player', 'bullet_power', 'bullet_burning', 'bullet_enemy'];
 for (const k in POSES) POSES[k].split(' ').forEach(p => names.push(k + '_' + p));
 UP.forEach(u => names.push('upgrade_' + u.id));
-names.forEach(n => { const i = new Image(); i.onload = () => IMG[n] = i; i.src = 'assets/' + n + '.png'; });
+names.forEach(n => { const i = new Image(); i.onload = () => { IMG[n] = i; if (n === 'island') trim(i); }; i.src = 'assets/' + n + '.png'; });
+function trim(i) { // find the visible part of island.png so empty margins don't matter
+  try { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let a = c.width, b = c.height, e = -1, f = -1;
+    for (let y = 0; y < c.height; y++) for (let u = 0; u < c.width; u++) if (d[(y * c.width + u) * 4 + 3] > 10) { if (u < a) a = u; if (u > e) e = u; if (y < b) b = y; if (y > f) f = y; }
+    if (e >= a) IMG.isBox = [a, b, e - a + 1, f - b + 1]; } catch (_) { } }
 
 const DIFF = {
   easy: { hp: .7, spd: .8, cd: 1.4, spawn: 4.2, max: 2, hw: 6 },
@@ -274,7 +279,9 @@ function drawScene() {
   ctx.fillStyle = '#f4f1ea'; ctx.fillRect(0, 0, W, H);
   stars.forEach(([x, y, z, d]) => { ctx.fillStyle = d ? '#8f8a7c' : '#b8b3a5'; ctx.fillRect(x, y, z, z);
     if (z === 3) { ctx.fillRect(x - 2, y + 1, 7, 1); ctx.fillRect(x + 1, y - 2, 1, 7); } });
-  if (IMG.island) { const w = GX1 - GX0 + 60; ctx.drawImage(IMG.island, GX0 - 30, GY - 4, w, w * IMG.island.height / IMG.island.width); }
+  if (IMG.island) { const bx = IMG.isBox || [0, 0, IMG.island.width, IMG.island.height]; let dw = GX1 - GX0 + 60, dh = dw * bx[3] / bx[2];
+    if (dh > H - GY - 4) { dh = H - GY - 4; dw = dh * bx[2] / bx[3]; }
+    ctx.drawImage(IMG.island, bx[0], bx[1], bx[2], bx[3], (GX0 + GX1) / 2 - dw / 2, GY, dw, dh); }
   else {
     ctx.fillStyle = '#5a3d2b'; ctx.beginPath(); ctx.moveTo(GX0 - 20, GY); ctx.lineTo(GX1 + 20, GY); ctx.lineTo(GX1 - 30, GY + 60); ctx.lineTo(GX1 - 110, GY + 100);
     ctx.lineTo(520, GY + 150); ctx.lineTo(400, GY + 175); ctx.lineTo(300, GY + 140); ctx.lineTo(GX0 + 90, GY + 95); ctx.lineTo(GX0 + 20, GY + 50); ctx.closePath(); ctx.fill();
